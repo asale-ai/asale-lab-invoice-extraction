@@ -1,0 +1,44 @@
+{
+  "id": "invoice-extraction",
+  "renderer": "fields",
+  "repo": "asale-lab-invoice-extraction",
+  "post": "ai-invoice-json-extraction-comparison",
+  "upstream": "Instructor",
+  "reference": "https://github.com/567-labs/instructor",
+  "keywords": [
+    "AI invoice extraction",
+    "structured output",
+    "JSON schema",
+    "GPT vs Claude"
+  ],
+  "max_output_tokens": 384,
+  "copy": {
+    "en": [
+      "AI invoice extraction comparison: GPT-6.3 Astra vs Claude Fable 5.2",
+      "Compare six JSON fields from the same synthetic invoice and check how both models handle the missing purchase-order number."
+    ],
+    "zh": [
+      "AI 发票提取对比：GPT-6.3 Astra 与 Claude Fable 5.2",
+      "让两个模型从同一张虚构发票提取六个 JSON 字段，检查金额类型和缺失采购单号如何处理。"
+    ],
+    "zh-TW": [
+      "AI 發票擷取比較：GPT-6.3 Astra 與 Claude Fable 5.2",
+      "讓兩個模型從同一張虛構發票擷取六個 JSON 欄位，比較金額型別與缺少採購單號的處理方式。"
+    ]
+  },
+  "prompt": "Extract exactly six fields from this fictional invoice transcription. Use keys invoice_id, currency, subtotal_cents, tax_cents, total_cents, purchase_order. The money fields must be integer cents; use JSON null for a missing purchase order. Return one bare JSON object. Invoice text: Northwind Workshop | INVOICE NW-2047 | issued 2026-11-30 | USD | 2 bench lights at $125.00 each | 1 calibration at $45.00 | Subtotal $295.00 | Sales tax $23.60 | Amount due $318.60 | Customer reference AC-301 (not a purchase order) | No purchase order provided.",
+  "expected": {
+    "invoice_id": "NW-2047",
+    "currency": "USD",
+    "subtotal_cents": 29500,
+    "tax_cents": 2360,
+    "total_cents": 31860,
+    "purchase_order": null
+  },
+  "title": "AI invoice extraction comparison: GPT-6.3 Astra vs Claude Fable 5.2",
+  "description": "Compare six JSON fields from the same synthetic invoice and check how both models handle the missing purchase-order number.",
+  "models": [
+    "gpt-6.3-astra",
+    "claude-fable-5-2"
+  ]
+}
