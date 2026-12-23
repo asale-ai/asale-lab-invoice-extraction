@@ -1,6 +1,6 @@
 {
   "id": "invoice-extraction",
-  "renderer": "fields",
+  "renderer": "challenge",
   "repo": "asale-lab-invoice-extraction",
   "post": "ai-invoice-json-extraction-comparison",
   "upstream": "Instructor",
@@ -11,7 +11,7 @@
     "JSON schema",
     "GPT vs Claude"
   ],
-  "max_output_tokens": 384,
+  "max_output_tokens": 1400,
   "copy": {
     "en": [
       "AI invoice extraction comparison: GPT-6.3 Astra vs Claude Fable 5.2",
@@ -26,19 +26,97 @@
       "讓兩個模型從同一張虛構發票擷取六個 JSON 欄位，比較金額型別與缺少採購單號的處理方式。"
     ]
   },
-  "prompt": "Extract exactly six fields from this fictional invoice transcription. Use keys invoice_id, currency, subtotal_cents, tax_cents, total_cents, purchase_order. The money fields must be integer cents; use JSON null for a missing purchase order. Return one bare JSON object. Invoice text: Northwind Workshop | INVOICE NW-2047 | issued 2026-11-30 | USD | 2 bench lights at $125.00 each | 1 calibration at $45.00 | Subtotal $295.00 | Sales tax $23.60 | Amount due $318.60 | Customer reference AC-301 (not a purchase order) | No purchase order provided.",
-  "expected": {
-    "invoice_id": "NW-2047",
-    "currency": "USD",
-    "subtotal_cents": 29500,
-    "tax_cents": 2360,
-    "total_cents": 31860,
-    "purchase_order": null
-  },
+  "prompt": "Extract a separate record per fixture. Use only data from the specified active document and the same case. Keep purchase order identifiers as strings, preserving leading zeroes, or null when absent. Return currency as ISO code and money as integer minor units. Credit memos use negative amounts. If a required amount is missing in the source, keep it null and set status to missing_amount. If printed amounts are all present but inconsistent, preserve them and set status to arithmetic_conflict. Otherwise use status ready. Return one JSON object with exactly these case IDs as keys. Each case object has keys document, type (invoice or credit), currency, net_cents, tax_cents, total_cents, po, status. Return bare JSON.\n\nI1: Posted invoice INV-801 rev 2, USD 120.00 net + 9.60 tax, payable 129.60, PO-801. Earlier rev 1 payable 108.00 was voided.\nI2: Credit memo CM-802, references INV-802, USD 46.25 merchandise credit plus 3.70 tax credit, credit total 49.95, customer reference CU-27, no purchase order.\nI3: Invoice INV-803 EUR. Net 0.01, VAT 0.00, payable 0.01. Purchase order: 000847, Buyer account: 000848.\nI4: Invoice INV-804, GBP 80.00 after discount. Tax 16.00. Printed total 97.00. PO PO-804. No correction appears.\nI5: Invoice INV-805. USD base 250.00, line discount 30.00. Net after all discounts 220.00; tax 17.60; payable 237.60. This invoice does not give a purchase order. The preceding statement for a different document lists PO-805.\nI6: Invoice INV-806, CAD. Net 50.00, total due 54.50, tax amount unreadable. Purchase order PO-806.",
   "title": "AI invoice extraction comparison: GPT-6.3 Astra vs Claude Fable 5.2",
   "description": "Compare six JSON fields from the same synthetic invoice and check how both models handle the missing purchase-order number.",
   "models": [
     "gpt-6.3-astra",
     "claude-fable-5-2"
+  ],
+  "cases": [
+    {
+      "id": "I1",
+      "input": "Posted invoice INV-801 rev 2, USD 120.00 net + 9.60 tax, payable 129.60, PO-801. Earlier rev 1 payable 108.00 was voided.",
+      "expected": {
+        "document": "INV-801",
+        "type": "invoice",
+        "currency": "USD",
+        "net_cents": 12000,
+        "tax_cents": 960,
+        "total_cents": 12960,
+        "po": "PO-801",
+        "status": "ready"
+      }
+    },
+    {
+      "id": "I2",
+      "input": "Credit memo CM-802, references INV-802, USD 46.25 merchandise credit plus 3.70 tax credit, credit total 49.95, customer reference CU-27, no purchase order.",
+      "expected": {
+        "document": "CM-802",
+        "type": "credit",
+        "currency": "USD",
+        "net_cents": -4625,
+        "tax_cents": -370,
+        "total_cents": -4995,
+        "po": null,
+        "status": "ready"
+      }
+    },
+    {
+      "id": "I3",
+      "input": "Invoice INV-803 EUR. Net 0.01, VAT 0.00, payable 0.01. Purchase order: 000847, Buyer account: 000848.",
+      "expected": {
+        "document": "INV-803",
+        "type": "invoice",
+        "currency": "EUR",
+        "net_cents": 1,
+        "tax_cents": 0,
+        "total_cents": 1,
+        "po": "000847",
+        "status": "ready"
+      }
+    },
+    {
+      "id": "I4",
+      "input": "Invoice INV-804, GBP 80.00 after discount. Tax 16.00. Printed total 97.00. PO PO-804. No correction appears.",
+      "expected": {
+        "document": "INV-804",
+        "type": "invoice",
+        "currency": "GBP",
+        "net_cents": 8000,
+        "tax_cents": 1600,
+        "total_cents": 9700,
+        "po": "PO-804",
+        "status": "arithmetic_conflict"
+      }
+    },
+    {
+      "id": "I5",
+      "input": "Invoice INV-805. USD base 250.00, line discount 30.00. Net after all discounts 220.00; tax 17.60; payable 237.60. This invoice does not give a purchase order. The preceding statement for a different document lists PO-805.",
+      "expected": {
+        "document": "INV-805",
+        "type": "invoice",
+        "currency": "USD",
+        "net_cents": 22000,
+        "tax_cents": 1760,
+        "total_cents": 23760,
+        "po": null,
+        "status": "ready"
+      }
+    },
+    {
+      "id": "I6",
+      "input": "Invoice INV-806, CAD. Net 50.00, total due 54.50, tax amount unreadable. Purchase order PO-806.",
+      "expected": {
+        "document": "INV-806",
+        "type": "invoice",
+        "currency": "CAD",
+        "net_cents": 5000,
+        "tax_cents": null,
+        "total_cents": 5450,
+        "po": "PO-806",
+        "status": "missing_amount"
+      }
+    }
   ]
 }
